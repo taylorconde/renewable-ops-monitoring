@@ -33,8 +33,17 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+  prometheus:
+    image: prom/prometheus:v3.14.0
+    container_name: renewable-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
 volumes:
   postgres_data:
+  prometheus_data:
 secrets:
   db_password:
     file: ./secrets/db_password.txt

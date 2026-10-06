@@ -1,7 +1,8 @@
 import os
 import psycopg
 from psycopg.rows import dict_row
-from fastapi import FastAPI, HTTPException, Header
+from fastapi import FastAPI, HTTPException, Header, Request, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest, Counter
 from typing import Optional
 from pathlib import Path
 import asyncio
@@ -10,6 +11,12 @@ app = FastAPI(
     title="Renewable Operations Monitoring API",
     description="API para laboratório de monitoramento e troubleshooting",
     version="1.0.0"
+)
+
+HTTP_REQUESTS_TOTAL = Counter(
+    "renewable_http_requests_total",
+    "Total HTTP requests processed by the Renewable API.",
+    ["method", "endpoint", "status_code"],
 )
 
 def read_db_password():
@@ -55,6 +62,21 @@ plants=[
         "power_mw": 0
     }
 ]
+
+@app.middleware("http")
+async def collect_http_request_metrics(request: Request, call_next):
+    response = await call_next(request)
+
+    route = request.scope.get("route")
+    endpoint = getattr(route, "path", "unmatched")
+
+    HTTP_REQUESTS_TOTAL.labels(
+        method=request.method,
+        endpoint=endpoint,
+        status_code=str(response.status_code),
+    ).inc()
+
+    return response
 
 @app.get("/")
 def root():
@@ -202,25 +224,9 @@ def calculation_error():
         "result": result
     }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+@app.get("/metrics")
+def metrics():
+    return Response(
+        content=generate_latest(),
+        media_type=CONTENT_TYPE_LATEST
+    )
