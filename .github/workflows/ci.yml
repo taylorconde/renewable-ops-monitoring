@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  stack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create lab secret
+        run: |
+          mkdir -p secrets
+          openssl rand -hex 16 > secrets/db_password.txt
+      - name: Start stack
+        run: docker compose up -d --build --wait
+      - name: Load schema and seed
+        run: |
+          docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U app_user -d renewable < db/schema.sql
+          docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U app_user -d renewable < db/seed.sql
+      - name: Smoke test API
+        run: |
+          curl -fsS --retry 10 --retry-delay 2 --retry-all-errors http://127.0.0.1:8000/health
+          curl -fsS http://127.0.0.1:8000/plants
+          curl -fsS http://127.0.0.1:8000/metrics | grep -q '^# HELP'
+      - name: Prometheus scrapes API
+        run: |
+          for i in $(seq 1 15); do
+          curl -fsS http://127.0.0.1:9090/api/v1/targets | grep -q '"health":"up"' && exit 0
+          sleep 2
+          done
+          curl -fsS http://127.0.0.1:9090/api/v1/targets
+          exit 1
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
