@@ -7,7 +7,7 @@ Esta pasta é a documentação viva do laboratório. Ela pode ser aberta como um
 Abra esta pasta como vault:
 
 ```text
-/home/aragorn/Projects/renewable-ops-monitoring/docs
+renewable-ops-monitoring/docs
 ```
 
 Os documentos usam Markdown comum para continuarem legíveis no GitHub, terminal e qualquer editor.
