@@ -18,13 +18,14 @@ curl / cliente ──► FastAPI (api:8000) ──► PostgreSQL (postgres:5432)
 | `postgres` | Armazena usinas (`db/schema.sql`, `db/seed.sql`) |
 | `prometheus` | Coleta `/metrics` da API a cada 15s |
 
-A senha do banco é injetada via Docker secrets (`DB_PASSWORD_FILE`), nunca por variável de ambiente ou código.
+A senha do banco e o token de `/simulate/auth` são injetados via Docker secrets (`DB_PASSWORD_FILE`, `API_TOKEN_FILE`), nunca por variável de ambiente ou código.
 
 ## Como rodar
 
 ```bash
 mkdir -p secrets
 openssl rand -hex 16 > secrets/db_password.txt
+openssl rand -hex 16 > secrets/api_token.txt
 docker compose up -d --build --wait
 docker compose exec -T postgres psql -U app_user -d renewable < db/schema.sql
 docker compose exec -T postgres psql -U app_user -d renewable < db/seed.sql

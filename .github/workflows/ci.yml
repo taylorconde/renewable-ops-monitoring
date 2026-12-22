@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   pull_request:
 
 jobs:
@@ -14,6 +14,7 @@ jobs:
         run: |
           mkdir -p secrets
           openssl rand -hex 16 > secrets/db_password.txt
+          openssl rand -hex 16 > secrets/api_token.txt
       - name: Start stack
         run: docker compose up -d --build --wait
       - name: Load schema and seed
@@ -25,6 +26,8 @@ jobs:
           curl -fsS --retry 10 --retry-delay 2 --retry-all-errors http://127.0.0.1:8000/health
           curl -fsS http://127.0.0.1:8000/plants
           curl -fsS http://127.0.0.1:8000/metrics | grep -q '^# HELP'
+          curl -fsS -H "Authorization: Bearer $(cat secrets/api_token.txt)" http://127.0.0.1:8000/simulate/auth
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer wrong' http://127.0.0.1:8000/simulate/auth)" = 401
       - name: Prometheus scrapes API
         run: |
           for i in $(seq 1 15); do
