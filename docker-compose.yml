@@ -26,10 +26,12 @@ services:
       DB_NAME: renewable
       DB_USER: app_user
       DB_PASSWORD_FILE: /run/secrets/db_password
+      API_TOKEN_FILE: /run/secrets/api_token
     ports:
       - "8000:8000"
     secrets:
       - db_password
+      - api_token
     depends_on:
       postgres:
         condition: service_healthy
@@ -47,3 +49,5 @@ volumes:
 secrets:
   db_password:
     file: ./secrets/db_password.txt
+  api_token:
+    file: ./secrets/api_token.txt

@@ -28,6 +28,14 @@ def read_db_password():
 
     return Path(password_file).read_text(encoding="utf-8").strip()
 
+def read_api_token():
+    token_file = os.getenv("API_TOKEN_FILE")
+
+    if not token_file:
+        raise RuntimeError("API_TOKEN_FILE is required")
+
+    return Path(token_file).read_text(encoding="utf-8").strip()
+
 def get_db_connection():
     return psycopg.connect(
         host=os.getenv("DB_HOST", "127.0.0.1"),
@@ -180,7 +188,7 @@ def simulate_auth(
             detail="Authentication required"
         )
 
-    if authorization != "Bearer secret123":
+    if authorization != f"Bearer {read_api_token()}":
         raise HTTPException(
             status_code=401,
             detail="Invalide token"
